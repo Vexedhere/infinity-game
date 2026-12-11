@@ -67,7 +67,7 @@ function Drone({ data }: { data: EnemyData }) {
   </group>;
 }
 
-function Battlefield({ stage, completed, enemies, setEnemies, onNear, onStats, onShoot, ammo, onHit, openedCrate, setOpenedCrate, interactPulse }: {
+function Battlefield({ stage, completed, enemies, setEnemies, onNear, onStats, onShoot, ammo, openedCrate, setOpenedCrate, interactPulse }: {
   stage: number; completed: number[]; enemies: EnemyData[]; setEnemies: (e: EnemyData[]) => void;
   onNear: (near: boolean) => void; onStats: (health: number) => void; onShoot: () => boolean;
   ammo: number; openedCrate: boolean; setOpenedCrate: () => void; interactPulse: number;
