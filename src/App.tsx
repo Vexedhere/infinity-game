@@ -114,7 +114,7 @@ function Battlefield({ stage, completed, enemies, setEnemies, onNear, onStats, o
     };
     window.addEventListener("keydown", down); window.addEventListener("keyup", up); window.addEventListener("click", shoot);
     return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("click", shoot); };
-  }, [camera, ammo, onShoot, onHit, enemies, setEnemies, raycaster]);
+  }, [camera, ammo, onShoot, enemies, setEnemies, raycaster]);
 
   useEffect(() => {
     if (!interactPulse) return;
