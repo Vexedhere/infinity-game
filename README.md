@@ -1,46 +1,45 @@
 # INFINITY — LAST STAND
 
-A cinematic, fictional sci-fi battlefield exploration game. Enter the exclusion zone, recover three signal fragments and uncover the source of a mysterious transmission.
+A first-person sci-fi action game set in a ruined frontier. Disable hostile drones, scavenge supplies, restore three network systems and survive the sector.
 
 ## Stack
 - React + TypeScript + Vite
 - Three.js + React Three Fiber + Drei
-- Framer Motion
-- Lucide icons
+- Framer Motion + Lucide
 
 ## Run locally
 Requires Node.js 20.19+ or 22.12+.
 
-```bash
+\`\`\`bash
 npm install
 npm run dev
-```
-
-## Build
-```bash
-npm run build
-npm run preview
-```
+\`\`\`
 
 ## Controls
-- Click the 3D scene to capture the mouse.
+- Click the game view to capture the mouse.
 - WASD / arrow keys: move.
+- Mouse: aim / look.
+- Left click: fire energy pulse.
 - Shift: sprint.
-- Mouse: look around.
-- E: interact with a nearby signal marker.
+- Space: jump.
+- E: use a nearby console or supply cache.
+- R: reload energy cells.
 
-## Mission
-1. Recover the field beacon.
-2. Search the blackbox site.
-3. Restore the relay tower.
+## Gameplay
+- Disable the roaming scout drones with direct hits.
+- Avoid contact with drones; suit integrity drops when they reach you.
+- Open the supply cache near the crash site to restore health and energy cells.
+- Activate the field beacon, recover the blackbox and activate the relay.
 
-This is a fictional, non-graphic exploration game. The current build uses procedural geometry and does not depict real-world military operations.
+The game uses procedural geometry and fictional non-graphic sci-fi combat. No API keys or paid services are required.
+
+## Build
+\`\`\`bash
+npm run build
+npm run preview
+\`\`\`
 
 ## Deploy to Vercel
-1. Import this repository into Vercel.
-2. Framework preset: Vite.
-3. Build command: `npm run build`.
-4. Output directory: `dist`.
-5. Deploy.
-
-No API keys or paid services are required.
+- Framework preset: Vite
+- Build command: \`npm run build\`
+- Output directory: \`dist\`
