@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Billboard, Float, Html, PointerLockControls, Sparkles, Stars, Text } from "@react-three/drei";
 import * as THREE from "three";
 import { AnimatePresence, motion } from "framer-motion";
-import { Activity, Crosshair, Radio, Shield, Volume2, VolumeX, RotateCcw, ArrowUpRight, Scan, ChevronRight, Zap, Heart, Package, Target, Cpu } from "lucide-react";
+import { Radio, Shield, Volume2, VolumeX, RotateCcw, ArrowUpRight, Scan, ChevronRight, Zap, Target, Cpu } from "lucide-react";
 
 type Objective = { title: string; detail: string; x: number; z: number; };
 const objectives: Objective[] = [
@@ -47,7 +47,7 @@ function Console({ item, active, done }: { item: Objective; active: boolean; don
   </group>;
 }
 
-function Drone({ data, onDamage }: { data: EnemyData; onDamage: (id: number) => void }) {
+function Drone({ data }: { data: EnemyData }) {
   const group = useRef<THREE.Group>(null);
   const hitFlash = useRef(0);
   useFrame((state, delta) => {
@@ -70,7 +70,7 @@ function Drone({ data, onDamage }: { data: EnemyData; onDamage: (id: number) => 
 function Battlefield({ stage, completed, enemies, setEnemies, onNear, onStats, onShoot, ammo, onHit, openedCrate, setOpenedCrate, interactPulse }: {
   stage: number; completed: number[]; enemies: EnemyData[]; setEnemies: (e: EnemyData[]) => void;
   onNear: (near: boolean) => void; onStats: (health: number) => void; onShoot: () => boolean;
-  ammo: number; onHit: () => void; openedCrate: boolean; setOpenedCrate: () => void; interactPulse: number;
+  ammo: number; openedCrate: boolean; setOpenedCrate: () => void; interactPulse: number;
 }) {
   const { camera } = useThree();
   const keys = useRef<Record<string, boolean>>({});
@@ -84,7 +84,6 @@ function Battlefield({ stage, completed, enemies, setEnemies, onNear, onStats, o
   const [nearIndex, setNearIndex] = useState(-1);
   const [crateNear, setCrateNear] = useState(false);
   const cratePosition = new THREE.Vector3(0, 0, -21);
-  const hitTargets = useRef(new Set<number>());
 
   useEffect(() => {
     camera.position.set(0, 1.7, 4);
@@ -102,15 +101,14 @@ function Battlefield({ stage, completed, enemies, setEnemies, onNear, onStats, o
       const hits = raycaster.intersectObjects(targets, true);
       if (hits.length) {
         let parent: THREE.Object3D | null = hits[0].object;
-        while (parent && !parent.userData.enemyId && parent.parent) parent = parent.parent;
+        while (parent && parent.userData.enemyId === undefined && parent.parent) parent = parent.parent;
         const id = parent?.userData.enemyId as number | undefined;
         if (id !== undefined) {
           setEnemies(enemies.filter(e => {
             if (e.id !== id) return true;
-            if (e.hp <= 1) { hitTargets.current.add(id); return false; }
+            if (e.hp <= 1) return false;
             return true;
           }).map(e => e.id === id ? { ...e, hp: e.hp - 1 } : e));
-          onHit();
         }
       }
     };
@@ -175,7 +173,7 @@ function Battlefield({ stage, completed, enemies, setEnemies, onNear, onStats, o
     <Ruin position={[8, 0, -48]} rotation={.4} scale={1.5} /><Ruin position={[-9, 0, -51]} rotation={-.8} scale={1.2} />
     <SupplyCrate position={[0, 0, -21]} opened={openedCrate} />
     {objectives.map((o, i) => <Console key={o.title} item={o} active={nearIndex === i} done={completed.includes(i)} />)}
-    {enemies.map((e, i) => <group key={e.id} ref={el => { enemyRefs.current[i] = el; }} userData={{ enemyId: e.id }}><Drone data={e} onDamage={() => {}} /></group>)}
+    {enemies.map((e, i) => <group key={e.id} position={e.position} ref={el => { enemyRefs.current[i] = el; }} userData={{ enemyId: e.id }}><Drone data={{ ...e, position: [0, 0, 0] }} /></group>)}
     {nearIndex >= 0 && <Html position={[objectives[nearIndex].x, 2.5, objectives[nearIndex].z]} center distanceFactor={12}><div className="world-prompt">PRESS E TO INTERACT</div></Html>}
     {crateNear && !openedCrate && <Html position={[0, 2, -21]} center distanceFactor={12}><div className="world-prompt">SUPPLY CACHE — PRESS E</div></Html>}
     <PointerLockControls />
@@ -194,19 +192,14 @@ export default function App() {
   const [log, setLog] = useState("Awaiting field deployment.");
   const [health, setHealth] = useState(100);
   const [ammo, setAmmo] = useState(36);
-  const [kills, setKills] = useState(0);
   const [enemies, setEnemies] = useState<EnemyData[]>(initialEnemies);
   const [openedCrate, setOpenedCrate] = useState(false);
   const [interactPulse, setInteractPulse] = useState(0);
   const [toast, setToast] = useState("");
-  const lastToast = useRef(0);
   const shoot = useCallback(() => {
     if (ammo <= 0) { setToast("OUT OF ENERGY CELLS"); return false; }
     setAmmo(a => a - 1); return true;
   }, [ammo]);
-  const hit = useCallback(() => {
-    setKills(k => k); 
-  }, []);
   useEffect(() => {
     if (health <= 0) setDead(true);
   }, [health]);
@@ -237,7 +230,7 @@ export default function App() {
   };
   const reset = () => {
     setStarted(false); setActive(0); setCompleted([]); setNear(false); setModal(false); setFinal(false); setDead(false);
-    setHealth(100); setAmmo(36); setKills(0); setEnemies(initialEnemies); setOpenedCrate(false); setLog("Awaiting field deployment.");
+    setHealth(100); setAmmo(36); setEnemies(initialEnemies); setOpenedCrate(false); setLog("Awaiting field deployment.");
   };
   const recoverCache = () => {
     setOpenedCrate(true); setHealth(h => Math.min(100, h + 35)); setAmmo(a => Math.min(36, a + 18)); setToast("SUPPLIES RECOVERED · +35 HP · +18 CELLS");
@@ -250,7 +243,7 @@ export default function App() {
     </header>
     <section className="battlefield">
       <Canvas shadows camera={{ position: [0, 1.7, 4], fov: 74 }} dpr={[1, 1.5]}>
-        <Suspense fallback={null}><Battlefield stage={active} completed={completed} enemies={enemies} setEnemies={setEnemies} onNear={setNear} onStats={setHealth} onShoot={shoot} ammo={ammo} onHit={hit} openedCrate={openedCrate} setOpenedCrate={recoverCache} interactPulse={interactPulse}/></Suspense>
+        <Suspense fallback={null}><Battlefield stage={active} completed={completed} enemies={enemies} setEnemies={setEnemies} onNear={setNear} onStats={setHealth} onShoot={shoot} ammo={ammo} openedCrate={openedCrate} setOpenedCrate={recoverCache} interactPulse={interactPulse}/></Suspense>
       </Canvas>
       {!started && <div className="deployment-screen"><motion.div initial={{opacity:0,y:24}} animate={{opacity:1,y:0}} transition={{duration:.8}}>
         <div className="eyebrow"><i/> CLASSIFIED FIELD BRIEFING <span>/// 07-A</span></div>
@@ -260,7 +253,7 @@ export default function App() {
         <div className="hero-meta"><span>FIRST-PERSON ACTION</span><span>·</span><span>DRONE COMBAT</span><span>·</span><span>3 OBJECTIVES</span></div>
       </motion.div></div>}
       {started && <><div className="mission-title"><span>ACTIVE OBJECTIVE / 0{active+1}</span><h2>{objectives[active].title}</h2><p>{objectives[active].detail}</p></div>
-      <div className="side-panel"><div className="panel-label">OPERATIVE STATUS</div><div className="stat"><Shield size={14}/><span>SUIT INTEGRITY</span><b>{health}%</b></div><div className="health-track"><i style={{width:health+"%"}}/></div><div className="stat"><Zap size={14}/><span>ENERGY CELLS</span><b>{ammo} / 36</b></div><div className="stat"><Target size={14}/><span>DRONES DISABLED</span><b>{kills + (initialEnemies.length-enemies.length)}</b></div><div className="panel-label progress-label">NETWORK PROGRESS</div><div className="progress-track"><i style={{width:(completed.length/3*100)+"%"}}/></div><div className="progress-count">{String(completed.length).padStart(2,"0")} <small>/ 03 SYSTEMS</small></div><div className="panel-label log-label">MISSION LOG</div><p className="mission-log">{log}</p></div>
+      <div className="side-panel"><div className="panel-label">OPERATIVE STATUS</div><div className="stat"><Shield size={14}/><span>SUIT INTEGRITY</span><b>{health}%</b></div><div className="health-track"><i style={{width:health+"%"}}/></div><div className="stat"><Zap size={14}/><span>ENERGY CELLS</span><b>{ammo} / 36</b></div><div className="stat"><Target size={14}/><span>DRONES DISABLED</span><b>{initialEnemies.length-enemies.length}</b></div><div className="panel-label progress-label">NETWORK PROGRESS</div><div className="progress-track"><i style={{width:(completed.length/3*100)+"%"}}/></div><div className="progress-count">{String(completed.length).padStart(2,"0")} <small>/ 03 SYSTEMS</small></div><div className="panel-label log-label">MISSION LOG</div><p className="mission-log">{log}</p></div>
       <div className="controls"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> MOVE</span><span><kbd>SHIFT</kbd> SPRINT</span><span><kbd>SPACE</kbd> JUMP</span><span><kbd>MOUSE</kbd> AIM</span><span><kbd>CLICK</kbd> FIRE</span><span><kbd>E</kbd> USE</span><span><kbd>R</kbd> RELOAD</span></div>
       <div className="crosshair"><i/><b/><i/></div>
       {near && !modal && <div className="interact-hint"><Scan size={15}/> SYSTEM IN RANGE — PRESS E</div>}
