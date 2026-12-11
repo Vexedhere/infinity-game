@@ -56,16 +56,15 @@ function Battlefield({ stage, completed, onNear }: { stage: number; completed: n
     const speed = (keys.current.shift ? 8 : 4.5) * Math.min(delta, 0.04);
     if (keys.current.w || keys.current.arrowup) camera.position.addScaledVector(direction, speed);
     if (keys.current.s || keys.current.arrowdown) camera.position.addScaledVector(direction, -speed);
-    if (keys.current.a || keys.current.arrowleft) camera.position.addScaledVector(right, speed);
-    if (keys.current.d || keys.current.arrowright) camera.position.addScaledVector(right, -speed);
+    if (keys.current.a || keys.current.arrowleft) camera.position.addScaledVector(right, -speed);
+    if (keys.current.d || keys.current.arrowright) camera.position.addScaledVector(right, speed);
     camera.position.x = THREE.MathUtils.clamp(camera.position.x, -13, 13);
     camera.position.z = THREE.MathUtils.clamp(camera.position.z, -43, 7);
     camera.position.y = 1.7;
     let found = -1;
-    objectives.forEach((o, i) => {
-      const dist = Math.hypot(camera.position.x - o.x, camera.position.z - o.z);
-      if (dist < 3.2 && !completed.includes(i)) found = i;
-    });
+    const target = objectives[stage];
+    const targetDistance = Math.hypot(camera.position.x - target.x, camera.position.z - target.z);
+    if (targetDistance < 3.2 && !completed.includes(stage)) found = stage;
     setNearIndex(found); onNear(found >= 0);
   });
   return <>
